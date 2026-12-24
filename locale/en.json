@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Prompt NUL guard",
+    "description": "Strips U+0000 from model-visible prompts with no configuration: tool results, queued messages, system prompt sections, and streamed text. If a provider rejects a prompt for containing NUL, it repairs repairable session nodes and retries the step. Set replacement to put other text in its place. Assistant messages already in history cannot be replaced individually; start a new session or compact if one still contains NUL.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "name": "dsh-prompt-nul-guard",
+  "version": "0.1.0",
+  "description": "清除模型可见提示词中的 U+0000（NUL）字符，并在请求被 NUL 拒绝后修复会话节点并原地重试。",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "src/",
+    "cordis.patch.yml",
+    "locale/",
+    "docs/",
+    "icon.svg",
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": ">=0.2.0-rc.1"
+  },
+  "scripts": {
+    "check": "node --check index.js && node --check src/config.js && node --check src/sanitize.js && node --check src/repair.js && node --check src/integration.js",
+    "test": "node --test"
+  },
+  "dsh": {
+    "id": "dsh-prompt-nul-guard",
+    "name": "Prompt NUL guard",
+    "version": "0.1.0",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "nul",
+    "u0000",
+    "prompt",
+    "sanitize"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yehuoshun/dsh-prompt-nul-guard.git"
+  },
+  "homepage": "https://github.com/yehuoshun/dsh-prompt-nul-guard#readme",
+  "bugs": {
+    "url": "https://github.com/yehuoshun/dsh-prompt-nul-guard/issues"
+  },
+  "author": "yehuoshun",
+  "license": "MIT"
+}

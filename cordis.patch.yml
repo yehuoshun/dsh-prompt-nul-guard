@@ -1,0 +1,6 @@
+# Bundle patch applied by the DSH plugin installer.
+# `id` only needs to be unique inside this bundle; `name` resolves to the
+# package's plugin entry (this package's default module exports).
+- insert:
+    - id: prompt-nul-guard
+      name: dsh-prompt-nul-guard

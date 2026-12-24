@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "提示词 NUL 字符防护",
+    "description": "在模型请求发出前自动清除工具结果、队列消息、系统提示词和流式输出里的 U+0000（NUL）字符，无需命令或额外配置。provider 因 NUL 拒绝请求时，会尝试修复会话节点并重试同一请求；可用 replacement 指定替代文本，默认删除。历史里的 assistant 消息不能单独改写，若仍含 NUL 请新开会话或压缩后再试。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}
