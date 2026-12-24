@@ -121,11 +121,6 @@ export function sanitizePostDecision(decision, result, replacement = '') {
   return changed ? next : decision;
 }
 
-/** 清洗工具结果：把默认 accept 决策改写成显式清洗后的结果。 */
-export function sanitizeToolDecision(decision, result, replacement = '') {
-  return sanitizePostDecision(decision, result, replacement);
-}
-
 /** 把异步可迭代的流逐块清洗后吐给宿主。 */
 function sanitizeStream(stream, replacement) {
   if (!stream || typeof stream[Symbol.asyncIterator] !== 'function') return stream;
