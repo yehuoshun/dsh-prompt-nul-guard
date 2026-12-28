@@ -5,7 +5,7 @@
 import { apply as applyPlugin } from './src/integration.js';
 
 export const name = 'dsh-prompt-nul-guard';
-export const version = '0.1.0';
+export const version = '0.1.1';
 
 export { registerHooks, sanitizePostDecision } from './src/integration.js';
 export { repairSession, isNulFailure } from './src/repair.js';
