@@ -121,6 +121,24 @@ export function sanitizePostDecision(decision, result, replacement = '') {
   return changed ? next : decision;
 }
 
+/**
+ * Extract the failure from either the current `agent/request-finish` payload
+ * or the legacy `agent/request-error` payload.
+ *
+ * Current DSH delivers failed attempts as `reason: { kind: 'error' | 'aborted',
+ * failure }`. A successful finish (`stop`, `tool-calls`, `max-tokens`) has no
+ * failure and must never trigger a retry. Older DSH versions used a top-level
+ * `failure` field instead.
+ */
+export function requestFailure(payload) {
+  if (!payload || typeof payload !== 'object') return undefined;
+  if (isPlainObject(payload.reason)) {
+    const { kind, failure } = payload.reason;
+    return kind === 'error' || kind === 'aborted' ? failure : undefined;
+  }
+  return payload.failure;
+}
+
 /** 把异步可迭代的流逐块清洗后吐给宿主。 */
 function sanitizeStream(stream, replacement) {
   if (!stream || typeof stream[Symbol.asyncIterator] !== 'function') return stream;
@@ -168,8 +186,8 @@ export function registerHooks(ctx, config, logger) {
 
   if (config.repairHistory && config.maxRepairRetries > 0) {
     const retryStates = new WeakMap();
-    ctx.on('agent/request-error', async (payload, next) => {
-      if (!payload || !isNulFailure(payload.failure)) return next();
+    const repairOnNulFailure = async (payload, next) => {
+      if (!isNulFailure(requestFailure(payload))) return next();
       const session = payload.agent?.session;
       if (!session) return next();
       const key = payload.agent && typeof payload.agent === 'object' ? payload.agent : session;
@@ -218,7 +236,11 @@ export function registerHooks(ctx, config, logger) {
         }
       }
       return next();
-    });
+    };
+    // Current DSH: agent/request-finish runs for every finished attempt.
+    ctx.on('agent/request-finish', repairOnNulFailure);
+    // Legacy DSH (< 0.3.0-rc.4): kept so older hosts still recover.
+    ctx.on('agent/request-error', repairOnNulFailure);
   }
 }
 

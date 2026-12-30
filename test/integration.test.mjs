@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { apply, sanitizePostDecision } from '../src/integration.js';
+import { apply, sanitizePostDecision, requestFailure } from '../src/integration.js';
 import { makeFakeCtx, silentLogger, FakeSession, toolResultMessage, userMessage } from './helpers.mjs';
 
 const NUL = '\u0000';
@@ -13,14 +13,26 @@ function setup(config = {}) {
 
 test('apply registers hooks and skips everything when disabled', () => {
   const ctx = setup();
-  for (const name of ['tools/post-execute', 'agent/pre-step', 'system-prompt/assemble', 'llm/stream', 'agent/request-error']) {
+  for (const name of ['tools/post-execute', 'agent/pre-step', 'system-prompt/assemble', 'llm/stream', 'agent/request-finish', 'agent/request-error']) {
     assert.equal(typeof ctx.handlers.get(name), 'function', name);
   }
   const disabled = setup({ enabled: false });
   assert.equal(disabled.handlers.size, 0);
   const noRetry = setup({ maxRepairRetries: 0 });
+  assert.equal(noRetry.handlers.has('agent/request-finish'), false);
   assert.equal(noRetry.handlers.has('agent/request-error'), false);
   assert.equal(noRetry.handlers.has('tools/post-execute'), true);
+});
+
+test('requestFailure reads the current reason.failure and supports legacy payloads', () => {
+  const failure = { message: 'Prompt text cannot contain a NUL (U+0000) character', code: 'INVALID_REQUEST' };
+  assert.equal(requestFailure({ reason: { kind: 'error', failure } }), failure);
+  assert.equal(requestFailure({ reason: { kind: 'aborted', failure } }), failure);
+  assert.equal(requestFailure({ reason: { kind: 'stop' } }), undefined);
+  assert.equal(requestFailure({ reason: { kind: 'tool-calls' } }), undefined);
+  assert.equal(requestFailure({ reason: { kind: 'max-tokens' } }), undefined);
+  assert.equal(requestFailure({ failure }), failure);
+  assert.equal(requestFailure(undefined), undefined);
 });
 
 test('tools/post-execute sanitizes default accept result content', async () => {
@@ -173,6 +185,87 @@ test('agent/request-error repairs repairable NUL history and asks the loop to re
   assert.deepEqual(action, { kind: 'retry' });
   assert.equal(nextCalled, false);
   assert.deepEqual(session.log[1].data.message.content, [{ type: 'text', text: 'o' }]);
+});
+
+test('agent/request-finish repairs repairable NUL history on a failed attempt and asks the loop to retry', async () => {
+  const ctx = setup();
+  const handler = ctx.handlers.get('agent/request-finish');
+  const session = new FakeSession([{ type: 'tool/result', data: { callId: 'c1', message: toolResultMessage(`o${NUL}`) } }]);
+  const agent = { session };
+  let nextCount = 0;
+  const action = await handler(
+    {
+      agent,
+      turn: 1,
+      step: 2,
+      attemptId: 'attempt-1',
+      config: { provider: 'sandbox', model: 'test' },
+      reason: {
+        kind: 'error',
+        failure: {
+          message: '400: {"message":"Prompt text cannot contain a NUL (U+0000) character."}',
+          code: 'INVALID_REQUEST',
+          status: 400,
+        },
+      },
+      signal: new AbortController().signal,
+    },
+    async () => {
+      nextCount += 1;
+      return undefined;
+    }
+  );
+  assert.deepEqual(action, { kind: 'retry' });
+  assert.equal(nextCount, 0);
+  assert.deepEqual(session.log[1].data.message.content, [{ type: 'text', text: 'o' }]);
+});
+
+test('agent/request-finish delegates successful finishes even when history contains NUL', async () => {
+  const ctx = setup();
+  const handler = ctx.handlers.get('agent/request-finish');
+  const session = new FakeSession([{ type: 'tool/result', data: { callId: 'c1', message: toolResultMessage(`o${NUL}`) } }]);
+  const agent = { session };
+  let nextCount = 0;
+  const action = await handler(
+    {
+      agent,
+      turn: 1,
+      step: 2,
+      reason: { kind: 'stop' },
+      signal: new AbortController().signal,
+    },
+    async () => {
+      nextCount += 1;
+      return undefined;
+    }
+  );
+  assert.equal(action, undefined);
+  assert.equal(nextCount, 1);
+  assert.equal(session.log.length, 1);
+});
+
+test('agent/request-finish leaves non-NUL failures to the host', async () => {
+  const ctx = setup();
+  const handler = ctx.handlers.get('agent/request-finish');
+  const session = new FakeSession([{ type: 'tool/result', data: { callId: 'c1', message: toolResultMessage(`o${NUL}`) } }]);
+  const agent = { session };
+  let nextCount = 0;
+  const action = await handler(
+    {
+      agent,
+      turn: 1,
+      step: 2,
+      reason: { kind: 'error', failure: { message: 'context length exceeded', code: 'CONTEXT_WINDOW_EXCEEDED' } },
+      signal: new AbortController().signal,
+    },
+    async () => {
+      nextCount += 1;
+      return undefined;
+    }
+  );
+  assert.equal(action, undefined);
+  assert.equal(nextCount, 1);
+  assert.equal(session.log.length, 1);
 });
 
 test('agent/request-error leaves non-NUL failures and assistant-only NUL history to the host', async () => {

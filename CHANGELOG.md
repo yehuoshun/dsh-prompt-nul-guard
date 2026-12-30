@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 — 2026-12-29
+
+- 兼容 DSH 0.4.0-rc.1：恢复逻辑改用 `agent/request-finish`，从 `reason.failure` 读取失败信息，仅在失败结束（`error` / `aborted`）时处理。
+- 保留旧版 `agent/request-error` 监听与 `payload.failure` 读取，旧宿主仍可恢复。
+- 补充新事件 payload、成功结束不重试、非 NUL 失败不重试的测试。
+
 ## 0.1.0 — 2026-12-24
 
 - 首个版本：清除模型可见提示词中的 U+0000（NUL）字符。

@@ -58,7 +58,7 @@ Defaults work out of the box. To tune them, edit the `config` of the existing `p
 | `agent/pre-step` | Sanitizes newly admitted `enter.messages` while preserving fields such as `startsRequestSeries`. |
 | `system-prompt/assemble` | Section text, context text, and string `variables`. |
 | `llm/stream` | Text deltas, reasoning deltas, tool-call deltas, and `block-end` payloads before the host consumes them. |
-| `agent/request-error` | Runs only when the failure message or code mentions NUL / U+0000; repairs the current surface and returns `{ kind: 'retry' }`, bounded by `maxRepairRetries`. |
+| `agent/request-finish` | Runs only when a failed finish (`reason.kind` is `error` / `aborted`) carries a `reason.failure` whose message or code mentions NUL / U+0000; repairs the current surface and returns `{ kind: 'retry' }`, bounded by `maxRepairRetries`. The legacy `agent/request-error` listener remains for older DSH versions. |
 
 ## Known limits
 
@@ -77,7 +77,7 @@ npm run check
 npm test
 ```
 
-The `node:test` suite uses a fake host to cover every hook signature and behavior, the surface replace payload shape, per-turn retry budget, streaming chunks, and NUL failure detection. There are no third-party runtime dependencies.
+The `node:test` suite uses a fake host to cover every hook signature and behavior, both `agent/request-finish` and legacy `agent/request-error` payloads, the surface replace payload shape, per-turn retry budget, streaming chunks, and NUL failure detection. There are no third-party runtime dependencies. This version was checked against the DSH 0.4.0-rc.1 event contracts.
 
 ```text
 index.js                 plugin entry (name / version / apply)

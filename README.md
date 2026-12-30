@@ -58,7 +58,7 @@ Prompt text cannot contain a NUL (U+0000) character
 | `agent/pre-step` | 清洗本轮新进入步骤的 `enter.messages`，保留 `startsRequestSeries` 等字段。 |
 | `system-prompt/assemble` | 清洗组装后的段落文本、上下文文本和 `variables` 字符串。 |
 | `llm/stream` | 在流式文本块、推理块、工具调用增量和 `block-end` 内容交给宿主前清洗。 |
-| `agent/request-error` | 仅在错误信息或错误码提到 NUL / U+0000 时触发；修复当前 surface 节点并返回 `{ kind: 'retry' }`，重试次数受 `maxRepairRetries` 限制。 |
+| `agent/request-finish` | 仅在失败结束（`reason.kind` 为 `error` / `aborted`）且 `reason.failure` 的错误信息或错误码提到 NUL / U+0000 时触发；修复当前 surface 节点并返回 `{ kind: 'retry' }`，重试次数受 `maxRepairRetries` 限制。旧版 DSH 的 `agent/request-error` 监听仍保留兼容。 |
 
 ## 已知边界
 
@@ -77,7 +77,7 @@ npm run check
 npm test
 ```
 
-测试用 fake host 覆盖了上述所有 hook 的签名与行为、surface replace 数据形状、重试次数重置，以及流式块与 `U+0000`/`NUL` 错误识别。没有第三方运行时依赖。
+测试用 fake host 覆盖了上述所有 hook 的签名与行为、`agent/request-finish` 与旧版 `agent/request-error` 的 payload、surface replace 数据形状、重试次数重置，以及流式块与 `U+0000`/`NUL` 错误识别。没有第三方运行时依赖。当前版本已在 DSH 0.4.0-rc.1 上核对事件契约。
 
 ```text
 index.js                 插件入口（name / version / apply）

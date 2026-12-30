@@ -1,6 +1,6 @@
 {
   "name": "dsh-prompt-nul-guard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "清除模型可见提示词中的 U+0000（NUL）字符，并在请求被 NUL 拒绝后修复会话节点并原地重试。",
   "type": "module",
   "main": "index.js",
@@ -33,7 +33,7 @@
   "dsh": {
     "id": "dsh-prompt-nul-guard",
     "name": "Prompt NUL guard",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
