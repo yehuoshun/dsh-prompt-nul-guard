@@ -120,7 +120,7 @@ test('agent/request-error leaves non-NUL failures and assistant-only NUL history
   const handler = ctx.handlers.get('agent/request-error');
 
   const session = new FakeSession([
-    { type: 'assistant/message', data: { message: { role: 'assistant', content: [{ type: 'text', text: `a${NUL}` }] } } },
+    { type: 'assistant/message', data: { turn: 1, step: 1, message: { role: 'assistant', content: [{ type: 'text', text: `a${NUL}` }] } } },
   ]);
   const agent = { session };
   let nextCount = 0;

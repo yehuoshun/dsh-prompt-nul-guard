@@ -45,7 +45,7 @@ test('repairSession sanitizes user, system and developer message nodes', () => {
     },
     {
       type: 'developer/message',
-      data: { message: { role: 'developer', content: [{ type: 'text', text: `d${NUL}` }] } },
+      data: { turn: 1, step: 1, message: { role: 'developer', content: [{ type: 'text', text: `d${NUL}` }] } },
     },
   ]);
   const report = repairSession(session, '');
@@ -64,7 +64,7 @@ test('repairSession reports assistant messages as unrepaired and does not touch 
     { type: 'user/message', data: userMessage('clean') },
     {
       type: 'assistant/message',
-      data: { message: { role: 'assistant', content: [{ type: 'text', text: `bad${NUL}` }] } },
+      data: { turn: 1, step: 1, message: { role: 'assistant', content: [{ type: 'text', text: `bad${NUL}` }] } },
     },
   ]);
   const report = repairSession(session);
@@ -79,7 +79,7 @@ test('repairSession reports assistant messages as unrepaired and does not touch 
 test('repairSession repairs repairable nodes alongside an assistant node', () => {
   const session = new FakeSession([
     { type: 'user/message', data: userMessage(`u${NUL}`) },
-    { type: 'assistant/message', data: { message: { role: 'assistant', content: [{ type: 'text', text: `a${NUL}` }] } } },
+    { type: 'assistant/message', data: { turn: 1, step: 1, message: { role: 'assistant', content: [{ type: 'text', text: `a${NUL}` }] } } },
     { type: 'tool/result', data: { message: toolResultMessage(`t${NUL}`) } },
   ]);
   const report = repairSession(session, '-');
