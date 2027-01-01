@@ -46,7 +46,7 @@ Defaults work out of the box. To tune them, edit the `config` of the existing `p
 | --- | --- | --- |
 | `enabled` | `true` | When false, no hooks are registered. |
 | `replacement` | `''` | Text substituted for NUL. Defaults to deletion. NUL inside the configured replacement is stripped. |
-| `repairHistory` | `true` | Enables the `agent/request-error` repair-and-retry path. |
+| `repairHistory` | `true` | Enables the NUL-failure repair-and-retry path: listens to the current DSH `agent/request-finish` event (0.4+) and keeps legacy `agent/request-error` support. |
 | `maxRepairRetries` | `2` | Maximum automatic retries per turn; clamped to 0–10. Zero disables repair retries. |
 | `log` | `true` | Plugin log switch. Logs contain node types, seqs, and counts, never prompt text. |
 
@@ -66,7 +66,7 @@ Defaults work out of the box. To tune them, edit the `config` of the existing `p
 - Only **U+0000** is handled, not other control characters, invalid UTF-8, or unrelated provider errors.
 - Repair shadows old nodes with surface replacement; it does not physically delete historical events from the session log, and the plugin never edits session files directly.
 - The plugin recognizes failure messages/codes mentioning `NUL` or `U+0000`; it does not interpret provider-specific error codes with other wording.
-- `additionalContexts` returned directly by a tool result (if a tool supplies them) are not rewritten; normal tool output NULs live in `content`/`value`.
+- When a scope enables a `complete: true` persona section, DSH restores that exact section text as the sole prompt section after `system-prompt/assemble`, so the plugin's cleaning in that hook is overwritten; a NUL in such static text can only be handled by the post-failure repair path.
 
 ## Development
 
@@ -83,7 +83,7 @@ The `node:test` suite uses a fake host to cover every hook signature and behavio
 index.js                 plugin entry (name / version / apply)
 src/config.js            defaults and validation
 src/sanitize.js          recursive string/message/stream sanitization
-src/repair.js            agent/request-error surface repair
+src/repair.js            NUL failure detection and surface node repair
 src/integration.js       hook registration and decision cleaning
 cordis.patch.yml         bundle install patch
 locale/                  plugin list title and description (en / zh)
