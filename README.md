@@ -46,7 +46,7 @@ Prompt text cannot contain a NUL (U+0000) character
 | --- | --- | --- |
 | `enabled` | `true` | 关闭后不注册任何 hook。 |
 | `replacement` | `''` | 替换 NUL 的文本，默认直接删除。配置里若含 NUL 会被去掉。 |
-| `repairHistory` | `true` | 是否启用 `agent/request-error` 自修与重试。 |
+| `repairHistory` | `true` | 是否启用 NUL 失败自修与重试：监听当前 DSH 的 `agent/request-finish`（0.4+），并保留旧版 `agent/request-error` 兼容。 |
 | `maxRepairRetries` | `2` | 每个 turn 最多自动重试几次；合法范围 0–10，0 等于关闭自修重试。 |
 | `log` | `true` | 是否写插件日志。日志只记录节点类型、序号和数量，不打印提示词内容。 |
 
@@ -66,7 +66,7 @@ Prompt text cannot contain a NUL (U+0000) character
 - 只处理 **U+0000（NUL）**，不处理其他控制字符、非法 UTF-8 或代理协议错误。
 - 修复使用 surface replace 遮蔽旧节点，不物理删除会话日志里的历史事件；插件也不改写会话文件。
 - 插件只识别错误消息/错误码里出现 `NUL` 或 `U+0000` 的情况；不解读 provider 的私有错误码含义。
-- 工具结果自带的 `additionalContexts`（如果某个工具自己返回）不在清洗范围内；常见工具输出的 NUL 都在 `content`/`value` 里。
+- 当某个作用域启用了 `complete: true` 的人设段落时，DSH 会在 `system-prompt/assemble` 之后把该段原文恢复为唯一提示词段落，插件在该 hook 里的清洗会被覆盖；这类静态文本里的 NUL 只能靠失败后的自修路径处理。
 
 ## 开发与测试
 
@@ -83,7 +83,7 @@ npm test
 index.js                 插件入口（name / version / apply）
 src/config.js            配置默认值与校验
 src/sanitize.js          字符串/消息/流式块的递归清洗
-src/repair.js            agent/request-error 的 surface 修复
+src/repair.js            NUL 失败判定与 surface 节点修复
 src/integration.js       hook 注册与决策清洗
 cordis.patch.yml         bundle 安装补丁
 locale/                  插件列表的中英文显示名称与说明
