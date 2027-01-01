@@ -93,7 +93,11 @@ export function sanitizeStreamChunk(chunk, replacement = '') {
       const argumentsDelta = replaceNul(chunk.argumentsDelta, replacement);
       const name = replaceNul(chunk.name, replacement);
       if (argumentsDelta === chunk.argumentsDelta && name === chunk.name) return chunk;
-      return { ...chunk, argumentsDelta, name };
+      const next = { ...chunk, argumentsDelta };
+      // name 是可选字段；不能把 name: undefined 写进自有键，宿主会把这种 chunk 判为非 JSON 无损值并抛错。
+      if (name === undefined) delete next.name;
+      else next.name = name;
+      return next;
     }
     case 'block-end': {
       const block = sanitizeDeep(chunk.block, replacement);

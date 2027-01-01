@@ -124,6 +124,7 @@ test('llm/stream yields sanitized chunks for both direct iterables and promise-w
     yield { type: 'text-delta', index: 0, text: `a${NUL}b` };
     yield clean;
     yield { type: 'tool-call-delta', index: 1, id: 'c', name: 'tool', argumentsDelta: `{"x":"${NUL}"}` };
+    yield { type: 'tool-call-delta', index: 1, id: 'c', argumentsDelta: `{"y":"${NUL}"}` };
     yield { type: 'block-end', index: 1, block: { type: 'tool-call', id: 'c', name: 'tool', arguments: `x${NUL}` } };
     yield { type: 'finish', reason: 'stop' };
   }
@@ -132,8 +133,10 @@ test('llm/stream yields sanitized chunks for both direct iterables and promise-w
   assert.equal(chunks[0].text, 'a b');
   assert.equal(chunks[1], clean);
   assert.equal(chunks[2].argumentsDelta, '{"x":" "}');
-  assert.equal(chunks[3].block.arguments, 'x ');
-  assert.deepEqual(chunks[4], { type: 'finish', reason: 'stop' });
+  assert.equal(Object.hasOwn(chunks[3], 'name'), false);
+  assert.equal(chunks[3].argumentsDelta, '{"y":" "}');
+  assert.equal(chunks[4].block.arguments, 'x ');
+  assert.deepEqual(chunks[5], { type: 'finish', reason: 'stop' });
 
   const promised = [];
   for await (const chunk of handler({}, () => Promise.resolve(source()))) promised.push(chunk);

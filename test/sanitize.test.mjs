@@ -66,6 +66,16 @@ test('sanitizeStreamChunk cleans deltas and block-end blocks', () => {
   assert.equal(cleanedTool.name, 'tool');
   assert.equal(cleanedTool.argumentsDelta, '{"a":""}');
 
+  // 宿主 DeepSeek 适配器在后续 input_json_delta 上不发 name；清洗后不得凭空造出 name: undefined 自有键，
+  // 否则 AssistantStreamAccumulator 的 snapshotJsonValue 会拒绝该 chunk 并让整次请求失败。
+  const nameless = { type: 'tool-call-delta', index: 2, id: 'c', argumentsDelta: `{"a":"${NUL}"}` };
+  const cleanedNameless = sanitizeStreamChunk(nameless);
+  assert.equal(Object.hasOwn(cleanedNameless, 'name'), false);
+  assert.deepEqual(cleanedNameless, { type: 'tool-call-delta', index: 2, id: 'c', argumentsDelta: '{"a":""}' });
+  assert.equal(nameless.argumentsDelta, `{"a":"${NUL}"}`);
+  const undefinedName = { type: 'tool-call-delta', index: 2, id: 'c', name: undefined, argumentsDelta: `x${NUL}` };
+  assert.equal(Object.hasOwn(sanitizeStreamChunk(undefinedName), 'name'), false);
+
   const blockEnd = {
     type: 'block-end',
     index: 2,
